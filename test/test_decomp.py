@@ -702,6 +702,19 @@ class TestDecomp(TestCase):
         self.assertEqual(ref, res)
         self.assertEqual(res.dtype, torch.float64)
 
+    def test_adaptive_avg_pool2d_zero_output_size(self, device):
+        # The decomposition raised ZeroDivisionError when an output_size
+        # entry was 0, while eager returns an empty tensor.
+        from torch._decomp.decompositions import adaptive_avg_pool2d
+
+        for shape in ((1, 2, 4, 4), (2, 4, 4)):
+            x = torch.randn(shape, device=device)
+            for output_size in ([0, 0], [0, 2], [2, 0]):
+                ref = torch.ops.aten._adaptive_avg_pool2d.default(x, output_size)
+                res = adaptive_avg_pool2d(x, output_size)
+                self.assertEqual(ref.shape, res.shape)
+                self.assertEqual(res.dtype, x.dtype)
+
     @onlyCPU
     @parametrize(
         "kernel_size,stride,ceil_mode,expect_scatter",
